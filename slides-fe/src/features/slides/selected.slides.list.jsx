@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import CustomButton from "../../components/form-controls/buttons/customButton";
@@ -6,6 +6,7 @@ import DataTableComponent from "./components/table/selected.slides.datatable";
 import { clearSlides } from "./slice/slidesForPptxSlice";
 import { setDraftSlides } from "../customerPlan/slice/customerPlanSlice";
 import pptxHelper from "./components/helpers/pptxHelper";
+import PptxExportDialog from "./components/PptxExportDialog";
 import PptxGenJS from "pptxgenjs";
 import { showToastNotification } from "../../helpers/notificationsHepler";
 import { formatAmount } from "../../utils/format";
@@ -60,20 +61,35 @@ const SelectedSlideList = () => {
   const dispatch = useDispatch();
   const slides = useSelector((state) => state.slidesForPptx.slidesForPptx);
   const hasSlides = slides.length > 0;
+  const [isPptxDialogOpen, setIsPptxDialogOpen] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);
 
-  const handleCreatePptx = async () => {
+  const handleOpenPptxDialog = () => {
     if (!hasSlides) {
       showToastNotification("warning", "No slides selected");
       return;
     }
+    setIsPptxDialogOpen(true);
+  };
+
+  const handleCreatePptx = async (priceType) => {
+    if (!hasSlides) {
+      showToastNotification("warning", "No slides selected");
+      return;
+    }
+    setExportLoading(true);
     try {
       const pptx = new PptxGenJS();
-      await pptxHelper.createPptx(pptx, slides);
-      await pptx.writeFile("selected_slides.pptx");
+      await pptxHelper.createPptx(pptx, slides, { priceType });
+      const fileName = priceType === "supplier" ? "selected_slides_supplier.pptx" : "selected_slides.pptx";
+      await pptx.writeFile(fileName);
+      setIsPptxDialogOpen(false);
       dispatch(clearSlides());
       showToastNotification("success", "PPTX generated and selected slides reset");
     } catch (error) {
       showToastNotification("error", `Could not generate the PPTX: ${error.message}`);
+    } finally {
+      setExportLoading(false);
     }
   };
 
@@ -115,7 +131,7 @@ const SelectedSlideList = () => {
           id="createPptx"
           name="createPptx"
           label="Generate PPTX"
-          handleClick={handleCreatePptx}
+          handleClick={handleOpenPptxDialog}
           disabled={!hasSlides}
           variant="outlined"
         />
@@ -160,6 +176,13 @@ const SelectedSlideList = () => {
           </p>
         </div>
       )}
+      <PptxExportDialog
+        isOpen={isPptxDialogOpen}
+        onClose={() => !exportLoading && setIsPptxDialogOpen(false)}
+        onGenerate={handleCreatePptx}
+        slideCount={slides.length}
+        loading={exportLoading}
+      />
     </div>
   );
 };

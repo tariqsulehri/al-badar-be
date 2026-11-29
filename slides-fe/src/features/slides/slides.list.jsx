@@ -15,6 +15,7 @@ import { showToastNotification } from "../../helpers/notificationsHepler";
 import { addSlide, clearSlides } from "../../features/slides/slice/slidesForPptxSlice";
 import { setDraftSlides } from "../customerPlan/slice/customerPlanSlice";
 import pptxHelper from "./components/helpers/pptxHelper";
+import PptxExportDialog from "./components/PptxExportDialog";
 import { category } from "../../constant/data";
 
 const emptyFilters = {
@@ -49,6 +50,7 @@ const SlideList = () => {
   });
   const [loading,     setLoading]     = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
+  const [pptxDialogMode, setPptxDialogMode] = useState(null); // "queue" | "search" | null
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
   const activeSearchLabel = [
@@ -169,42 +171,52 @@ const SlideList = () => {
     showToastNotification("success", "Selection cleared");
   };
 
-  const handleGeneratePptx = async () => {
+  const handleOpenQueuePptxDialog = () => {
     if (!selectedCount) {
       showToastNotification("error", "Select slides first");
       return;
     }
-    try {
-      const pptx = new PptxGenJS();
-      await pptxHelper.createPptx(pptx, selectedSlides);
-      await pptx.writeFile("slides-export.pptx");
-      showToastNotification("success", `PPTX generated for ${selectedCount} slides`);
-    } catch {
-      showToastNotification("error", "Failed to create PPTX");
-    }
+    setPptxDialogMode("queue");
   };
 
-  const handleGenerateSearchPptx = async () => {
+  const handleOpenSearchPptxDialog = () => {
     if (!totalRows) {
       showToastNotification("info", "No slides match the current search");
       return;
     }
+    setPptxDialogMode("search");
+  };
 
+  const handleConfirmPptxExport = async (priceType) => {
+    const mode = pptxDialogMode;
+    if (!mode) return;
+
+    const suffix = priceType === "supplier" ? "-supplier" : "";
     setExportLoading(true);
     try {
-      const matchedSlides = await getActiveSearchSlides();
-
-      if (!matchedSlides.length) {
-        showToastNotification("info", "No slides match the current search");
-        return;
+      if (mode === "queue") {
+        if (!selectedCount) {
+          showToastNotification("error", "Select slides first");
+          return;
+        }
+        const pptx = new PptxGenJS();
+        await pptxHelper.createPptx(pptx, selectedSlides, { priceType });
+        await pptx.writeFile(`slides-export${suffix}.pptx`);
+        showToastNotification("success", `PPTX generated for ${selectedCount} slides`);
+      } else {
+        const matchedSlides = await getActiveSearchSlides();
+        if (!matchedSlides.length) {
+          showToastNotification("info", "No slides match the current search");
+          return;
+        }
+        const pptx = new PptxGenJS();
+        await pptxHelper.createPptx(pptx, matchedSlides, { priceType });
+        await pptx.writeFile(`searched-slides-export${suffix}.pptx`);
+        showToastNotification("success", `PPTX generated for ${matchedSlides.length} matching slides`);
       }
-
-      const pptx = new PptxGenJS();
-      await pptxHelper.createPptx(pptx, matchedSlides);
-      await pptx.writeFile("searched-slides-export.pptx");
-      showToastNotification("success", `PPTX generated for ${matchedSlides.length} matching slides`);
+      setPptxDialogMode(null);
     } catch {
-      showToastNotification("error", "Failed to create PPTX for search");
+      showToastNotification("error", mode === "search" ? "Failed to create PPTX for search" : "Failed to create PPTX");
     } finally {
       setExportLoading(false);
     }
@@ -283,7 +295,7 @@ const SlideList = () => {
             <button
               type="button"
               className="ui-btn"
-              onClick={handleGenerateSearchPptx}
+              onClick={handleOpenSearchPptxDialog}
               disabled={loading || exportLoading || !totalRows}
               title="Export every slide matching the current search"
             >
@@ -292,7 +304,7 @@ const SlideList = () => {
             <button
               type="button"
               className="ui-btn ui-btn--primary"
-              onClick={handleGeneratePptx}
+              onClick={handleOpenQueuePptxDialog}
               disabled={exportLoading || !selectedCount}
               title="Export the slides in the PPTX queue"
             >
@@ -302,6 +314,14 @@ const SlideList = () => {
             </button>
           </div>
       </PageHeader>
+
+      <PptxExportDialog
+        isOpen={Boolean(pptxDialogMode)}
+        onClose={() => !exportLoading && setPptxDialogMode(null)}
+        onGenerate={handleConfirmPptxExport}
+        slideCount={pptxDialogMode === "search" ? totalRows : selectedCount}
+        loading={exportLoading}
+      />
 
       <SearchBar
         onSearch={handleSearch}

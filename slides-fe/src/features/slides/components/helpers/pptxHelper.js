@@ -77,10 +77,14 @@ function getFacingValue(slide) {
 }
 
 const pptxHelper = {
-  createPptx: async function (pptx, records) {
+  createPptx: async function (pptx, records, options = {}) {
     if (!records || records.length === 0) {
       return;
     }
+
+    const priceType = options?.priceType === "supplier" ? "supplier" : "customer";
+    const isSupplierMode = priceType === "supplier";
+    const rentLabel = isSupplierMode ? "S-Rent:" : "Rent:";
 
     // Set 16:9 widescreen presentation layout (10.0 x 5.625 in)
     pptx.layout = "LAYOUT_16x9";
@@ -239,19 +243,19 @@ const pptxHelper = {
           ? `${widthVal} x ${heightVal}`
           : slideData.dimension || "-";
 
-      const rawPrice =
-        slideData.quotingMonthlyRent ??
-        slideData.quoting_monthly_rent ??
-        slideData.discountedMonthlyRent ??
-        slideData.discounted_monthly_rent ??
-        slideData.thirtyDaysRent ??
-        slideData.finalPrice ??
-        slideData.quotedPrice;
+      const rawPrice = isSupplierMode
+        ? (slideData.supQuotedPrice ?? slideData.sup_quoted_price)
+        : (slideData.quotingMonthlyRent ?? slideData.quoting_monthly_rent ?? slideData.quotedPrice);
+
+      const numericPrice =
+        rawPrice !== undefined && rawPrice !== null && rawPrice !== ""
+          ? Number(String(rawPrice).replace(/,/g, ""))
+          : NaN;
 
       const rentFormatted =
-        rawPrice !== undefined && rawPrice !== null && rawPrice !== "" && !isNaN(Number(rawPrice))
-          ? Math.round(Number(rawPrice)).toLocaleString("en-US")
-          : (rawPrice || "N/A");
+        Number.isFinite(numericPrice) && numericPrice > 0
+          ? Math.round(numericPrice).toLocaleString("en-US")
+          : "N/A";
 
       const statusVal = slideData.status || "Available";
       const codeVal = slideData.code || "-";
@@ -275,7 +279,7 @@ const pptxHelper = {
           [
             buildDetailCell("Facing:", facingValue),
             buildDetailCell("Size:", sizeVal),
-            buildDetailCell("Rent:", rentFormatted),
+            buildDetailCell(rentLabel, rentFormatted),
             buildDetailCell("Status", statusVal),
             buildDetailCell("Code", codeVal),
           ],
