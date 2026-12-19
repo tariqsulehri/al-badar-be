@@ -76,18 +76,33 @@ function getFacingValue(slide) {
   return facing.replace(/^facing\s*:?\s*/i, "").trim() || "-";
 }
 
+const PRICE_EXTRACTORS = {
+  supplier: (s) => s.supQuotedPrice ?? s.sup_quoted_price,
+  supplierDiscounted: (s) => s.supDiscountedPrice ?? s.sup_discounted_price,
+  customer: (s) => s.quotingMonthlyRent ?? s.quoting_monthly_rent ?? s.quotedPrice,
+};
+
+const PRICE_FILE_SUFFIX = {
+  supplier: "supplier",
+  supplierDiscounted: "supplier-discounted",
+  customer: "quoted",
+};
+
+/** Returns filename suffix corresponding to the selected PPTX price mode. */
+export const getPptxPriceSuffix = (priceType) =>
+  PRICE_FILE_SUFFIX[priceType] || PRICE_FILE_SUFFIX.supplier;
+
 const pptxHelper = {
   createPptx: async function (pptx, records, options = {}) {
     if (!records || records.length === 0) {
       return;
     }
 
-    const priceType = options?.priceType === "supplier" ? "supplier" : "customer";
-    const isSupplierMode = priceType === "supplier";
-    const rentLabel = isSupplierMode ? "S-Rent:" : "Rent:";
+    const extractPrice = PRICE_EXTRACTORS[options?.priceType] || PRICE_EXTRACTORS.supplier;
+    const rentLabel = "Rent:";
 
-    // Set 16:9 widescreen presentation layout (10.0 x 5.625 in)
-    pptx.layout = "LAYOUT_16x9";
+    // Always use 4:3 page size (10.0 x 7.5 in)
+    pptx.layout = "LAYOUT_4x3";
     pptx.title = "Al-Badar Media Solutions - Inventory Presentation";
     pptx.author = "Al-Badar Media Solutions";
     pptx.company = "Al-Badar Media Solutions";
@@ -103,15 +118,15 @@ const pptxHelper = {
     const COLOR_DARK_TEXT = "0F0F0F";
     const FONT_NAME = "Times New Roman";
 
-    // Layout geometry (10.0 x 5.625 in)
+    // Layout geometry for 4:3 slide (10.0 x 7.5 in)
     const SLIDE_WIDTH = 10.0;
-    const SLIDE_HEIGHT = 5.625;
+    const SLIDE_HEIGHT = 7.5;
     const LOGO_W = 1.80;
-    const FOOTER_Y = 4.86;
-    const ROW1_H = 0.36;
-    const ROW2_H = SLIDE_HEIGHT - FOOTER_Y - ROW1_H; // 0.405
-    const FOOTER_TOTAL_H = ROW1_H + ROW2_H; // 0.765
-    const IMAGE_H = 4.84; // Remaining area above bottom bar with crisp hairline gap
+    const ROW1_H = 0.42;
+    const ROW2_H = 0.54;
+    const FOOTER_TOTAL_H = ROW1_H + ROW2_H; // 0.96 in
+    const FOOTER_Y = SLIDE_HEIGHT - FOOTER_TOTAL_H; // 6.54 in
+    const IMAGE_H = 6.50; // Remaining area above bottom bar with crisp hairline gap
 
     const whiteCellBorder = [
       { pt: 1, color: "FFFFFF" },
@@ -172,7 +187,7 @@ const pptxHelper = {
         });
       }
 
-      // 2. Bottom-Left Static Logo Box (spans both footer rows)
+      // 2. Bottom-Left Static Logo Box (spans both footer rows, preserving 3:2 logo aspect ratio)
       slide.addShape(pptx.shapes.RECTANGLE, {
         x: 0.0,
         y: FOOTER_Y,
@@ -183,9 +198,9 @@ const pptxHelper = {
       });
       slide.addImage({
         data: logoDataUri,
-        x: 0.14,
+        x: 0.24,
         y: FOOTER_Y + 0.04,
-        w: LOGO_W - 0.28,
+        w: 1.32,
         h: FOOTER_TOTAL_H - 0.08,
       });
 
@@ -243,9 +258,7 @@ const pptxHelper = {
           ? `${widthVal} x ${heightVal}`
           : slideData.dimension || "-";
 
-      const rawPrice = isSupplierMode
-        ? (slideData.supQuotedPrice ?? slideData.sup_quoted_price)
-        : (slideData.quotingMonthlyRent ?? slideData.quoting_monthly_rent ?? slideData.quotedPrice);
+      const rawPrice = extractPrice(slideData);
 
       const numericPrice =
         rawPrice !== undefined && rawPrice !== null && rawPrice !== ""

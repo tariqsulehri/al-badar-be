@@ -2,9 +2,30 @@ import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { CloseIcon, SlidesIcon } from "../../../components/icons";
 
+const PPTX_PRICE_OPTIONS = [
+  {
+    value: "supplier",
+    title: "Supplier Rate (Default)",
+    field: "supQuotedPrice",
+    description: "Uses Supplier Quoted Price",
+  },
+  {
+    value: "supplierDiscounted",
+    title: "Supplier Discounted Rate",
+    field: "supDiscountedPrice",
+    description: "Uses Supplier Discounted Price",
+  },
+  {
+    value: "customer",
+    title: "Quoted Rate",
+    field: "quotedPrice",
+    description: "Uses Quoted to client",
+  },
+];
+
 /**
- * Dialog allowing users to choose whether exported PPTX slides display
- * Customer Quoted Price ("Rent:") or Supplier Quoted Price ("S-Rent:").
+ * Dialog allowing users to choose which rate field exported PPTX slides use
+ * (supQuotedPrice, supDiscountedPrice, or quotedPrice). Always displays "Rent:".
  */
 const PptxExportDialog = ({
   isOpen,
@@ -13,11 +34,11 @@ const PptxExportDialog = ({
   slideCount = 0,
   loading = false,
 }) => {
-  const [priceType, setPriceType] = useState("customer");
+  const [priceType, setPriceType] = useState("supplier");
 
   useEffect(() => {
     if (isOpen) {
-      setPriceType("customer");
+      setPriceType("supplier");
     }
   }, [isOpen]);
 
@@ -65,51 +86,32 @@ const PptxExportDialog = ({
             Select Rate Type for PPT
           </p>
 
-          <label
-            className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
-              priceType === "customer"
-                ? "border-brand bg-brand-muted/30"
-                : "border-border-soft hover:bg-neutral-bg/50"
-            }`}
-          >
-            <input
-              type="radio"
-              name="pptxPriceType"
-              value="customer"
-              checked={priceType === "customer"}
-              onChange={() => setPriceType("customer")}
-              className="mt-0.5 h-4 w-4 accent-[var(--brand)] cursor-pointer"
-            />
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-text-primary">Customer Price</div>
-              <div className="text-xs text-text-secondary mt-0.5">
-                Displays <span className="font-semibold text-text-primary">Rent:</span> using Quoted to client (<code className="text-[11px]">quotedPrice</code>)
+          {PPTX_PRICE_OPTIONS.map((opt) => (
+            <label
+              key={opt.value}
+              className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                priceType === opt.value
+                  ? "border-brand bg-brand-muted/30"
+                  : "border-border-soft hover:bg-neutral-bg/50"
+              }`}
+            >
+              <input
+                type="radio"
+                name="pptxPriceType"
+                value={opt.value}
+                checked={priceType === opt.value}
+                onChange={() => setPriceType(opt.value)}
+                className="mt-0.5 h-4 w-4 accent-[var(--brand)] cursor-pointer"
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-text-primary">{opt.title}</div>
+                <div className="text-xs text-text-secondary mt-0.5">
+                  {opt.description} (<code className="text-[11px]">{opt.field}</code>) — displayed as{" "}
+                  <span className="font-semibold text-text-primary">Rent:</span>
+                </div>
               </div>
-            </div>
-          </label>
-
-          <label
-            className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
-              priceType === "supplier"
-                ? "border-brand bg-brand-muted/30"
-                : "border-border-soft hover:bg-neutral-bg/50"
-            }`}
-          >
-            <input
-              type="radio"
-              name="pptxPriceType"
-              value="supplier"
-              checked={priceType === "supplier"}
-              onChange={() => setPriceType("supplier")}
-              className="mt-0.5 h-4 w-4 accent-[var(--brand)] cursor-pointer"
-            />
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-text-primary">Supplier Price</div>
-              <div className="text-xs text-text-secondary mt-0.5">
-                Displays <span className="font-semibold text-text-primary">S-Rent:</span> using Supplier Quoted Price (<code className="text-[11px]">supQuotedPrice</code>)
-              </div>
-            </div>
-          </label>
+            </label>
+          ))}
         </div>
 
         {/* Footer */}

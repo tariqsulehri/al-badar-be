@@ -15,8 +15,8 @@ const main = async () => {
   if (!ADMIN_USERNAME || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
     throw new Error("Set ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD");
   }
-  if (ADMIN_PASSWORD.length < 12) {
-    throw new Error("ADMIN_PASSWORD must be at least 12 characters");
+  if (ADMIN_PASSWORD.length < 8) {
+    throw new Error("ADMIN_PASSWORD must be at least 8 characters");
   }
 
   await connectDb(dbUri);

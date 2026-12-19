@@ -226,7 +226,7 @@ const CustomerPlanEditor = () => {
     }
     try {
       const pptx = new PptxGenJS();
-      await pptxHelper.createPptx(pptx, draft.slides);
+      await pptxHelper.createPptx(pptx, draft.slides, { priceType: "customer" });
       const safeName = (draft.serial_number || "Media_Plan").replace(/[^a-zA-Z0-9_-]/g, "_");
       await pptx.writeFile(`${safeName}.pptx`);
       showToastNotification("success", "Presentation exported successfully");

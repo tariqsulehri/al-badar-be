@@ -14,7 +14,7 @@ import SlidesDataTable from "../../features/slides/components/table/slides.mui.d
 import { showToastNotification } from "../../helpers/notificationsHepler";
 import { addSlide, clearSlides } from "../../features/slides/slice/slidesForPptxSlice";
 import { setDraftSlides } from "../customerPlan/slice/customerPlanSlice";
-import pptxHelper from "./components/helpers/pptxHelper";
+import pptxHelper, { getPptxPriceSuffix } from "./components/helpers/pptxHelper";
 import PptxExportDialog from "./components/PptxExportDialog";
 import { category } from "../../constant/data";
 
@@ -191,7 +191,7 @@ const SlideList = () => {
     const mode = pptxDialogMode;
     if (!mode) return;
 
-    const suffix = priceType === "supplier" ? "-supplier" : "";
+    const suffix = `-${getPptxPriceSuffix(priceType)}`;
     setExportLoading(true);
     try {
       if (mode === "queue") {

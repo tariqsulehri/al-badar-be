@@ -5,7 +5,7 @@ import CustomButton from "../../components/form-controls/buttons/customButton";
 import DataTableComponent from "./components/table/selected.slides.datatable";
 import { clearSlides } from "./slice/slidesForPptxSlice";
 import { setDraftSlides } from "../customerPlan/slice/customerPlanSlice";
-import pptxHelper from "./components/helpers/pptxHelper";
+import pptxHelper, { getPptxPriceSuffix } from "./components/helpers/pptxHelper";
 import PptxExportDialog from "./components/PptxExportDialog";
 import PptxGenJS from "pptxgenjs";
 import { showToastNotification } from "../../helpers/notificationsHepler";
@@ -81,7 +81,7 @@ const SelectedSlideList = () => {
     try {
       const pptx = new PptxGenJS();
       await pptxHelper.createPptx(pptx, slides, { priceType });
-      const fileName = priceType === "supplier" ? "selected_slides_supplier.pptx" : "selected_slides.pptx";
+      const fileName = `selected_slides_${getPptxPriceSuffix(priceType).replace(/-/g, "_")}.pptx`;
       await pptx.writeFile(fileName);
       setIsPptxDialogOpen(false);
       dispatch(clearSlides());
