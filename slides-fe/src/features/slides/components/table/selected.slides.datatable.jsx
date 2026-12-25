@@ -139,11 +139,17 @@ const SelectedDataTableComponent = ({ data = [], columns = [] }) => {
             ) : (
               paginatedData.map((row, idx) => (
                 <tr key={row._id || idx}>
-                  {visibleColumns.map((col) => (
-                    <td key={col.name} className="py-2.5 px-3 whitespace-nowrap">
-                      {row[col.name] ?? "-"}
-                    </td>
-                  ))}
+                  {visibleColumns.map((col) => {
+                    const raw = row[col.name];
+                    const content = col.options?.customBodyRender
+                      ? col.options.customBodyRender(raw, row)
+                      : (raw ?? "-");
+                    return (
+                      <td key={col.name} className="py-2.5 px-3 whitespace-nowrap">
+                        {content}
+                      </td>
+                    );
+                  })}
                   <td className="py-2.5 px-3 text-right">
                     <button
                       type="button"

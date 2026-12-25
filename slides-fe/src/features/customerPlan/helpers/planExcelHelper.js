@@ -188,14 +188,15 @@ export const exportPlanToExcel = async (plan) => {
   totalRow.height = 26;
 
   // Calculated totals
-  const totalSqft = slides.reduce((acc, s) => acc + (Number(s.width_feets) || 0) * (Number(s.height_feets) || 0), 0);
-  const totalQuoting = slides.reduce((acc, s) => acc + (Number(s.quotingMonthlyRent) || 0), 0);
-  const totalDiscounted = slides.reduce((acc, s) => acc + (Number(s.discountedMonthlyRent) || 0), 0);
-  const totalThirtyDays = slides.reduce((acc, s) => acc + (Number(s.thirtyDaysRent) || 0), 0);
-  const totalSkin = slides.reduce((acc, s) => acc + (Number(s.skinCost) || 0), 0);
-  const grandTotalAll = slides.reduce(
-    (acc, s) => acc + (Number(s.thirtyDaysRent) || 0) + (Number(s.skinCost) || 0),
-    0
+  const totalSqft = Math.round(
+    slides.reduce((acc, s) => acc + (Number(s.width_feets) || 0) * (Number(s.height_feets) || 0), 0)
+  );
+  const totalQuoting = Math.round(slides.reduce((acc, s) => acc + (Number(s.quotingMonthlyRent) || 0), 0));
+  const totalDiscounted = Math.round(slides.reduce((acc, s) => acc + (Number(s.discountedMonthlyRent) || 0), 0));
+  const totalThirtyDays = Math.round(slides.reduce((acc, s) => acc + (Number(s.thirtyDaysRent) || 0), 0));
+  const totalSkin = Math.round(slides.reduce((acc, s) => acc + (Number(s.skinCost) || 0), 0));
+  const grandTotalAll = Math.round(
+    slides.reduce((acc, s) => acc + (Number(s.thirtyDaysRent) || 0) + (Number(s.skinCost) || 0), 0)
   );
 
   totalRow.getCell(6).value = totalSqft;

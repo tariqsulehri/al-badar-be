@@ -78,6 +78,10 @@ const customerPlanSlice = createSlice({
   reducers: {
     // Sets initial draft slides from an array of slides (e.g. moved from SlideList or SelectedSlides)
     setDraftSlides: (state, { payload }) => {
+      if (state.isEditing) {
+        state.draft = { ...initialDraft };
+        state.isEditing = false;
+      }
       const slides = Array.isArray(payload) ? payload : [payload];
       state.draft.slides = slides.map((s, idx) => {
         // If it's already a plan item (has slide_id), preserve and re-index

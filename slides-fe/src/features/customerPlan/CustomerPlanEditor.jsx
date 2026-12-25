@@ -58,6 +58,7 @@ const CustomerPlanEditor = () => {
   const dispatch = useDispatch();
 
   const draft = useSelector((state) => state.customerPlan.draft);
+  const isEditingDraft = useSelector((state) => state.customerPlan.isEditing);
   const selectedSlidesFromQueue = useSelector((state) => state.slidesForPptx.slidesForPptx);
 
   const [clients, setClients] = useState([]);
@@ -93,8 +94,12 @@ const CustomerPlanEditor = () => {
         })
         .finally(() => setLoading(false));
     } else {
-      // New plan mode: if serial_number not yet assigned, fetch the next serial number
-      if (!draft.serial_number) {
+      // New plan mode: clear stale state from a previously edited plan, and fetch serial number
+      if (isEditingDraft) {
+        dispatch(resetDraftPlan());
+      }
+
+      if (isEditingDraft || !draft.serial_number) {
         getNextSerialNumber().then((res) => {
           if (res) {
             dispatch(setDraftMetadata({ field: "serial_number", value: res.serial_number }));
@@ -104,7 +109,7 @@ const CustomerPlanEditor = () => {
       }
 
       // If draft slides are empty and user had slides in queue, import them
-      if (draft.slides.length === 0 && selectedSlidesFromQueue.length > 0) {
+      if ((isEditingDraft || draft.slides.length === 0) && selectedSlidesFromQueue.length > 0) {
         dispatch(setDraftSlides(selectedSlidesFromQueue));
         showToastNotification("info", `Imported ${selectedSlidesFromQueue.length} slides from queue`);
       }
