@@ -150,6 +150,39 @@ describe("Customer Plan API", () => {
     expect(plan.grandTotal).toBe(145000);
   });
 
+  it("prorates rent by bookedDays and stores statusDate when status is Date", async () => {
+    const updatedSlides = [
+      {
+        slide_id: testSlideId,
+        code: "PLAN-TEST-001",
+        city: "Lahore",
+        location: "Gulberg Main Blvd",
+        width_feets: 60,
+        height_feets: 20,
+        quotingMonthlyRent: 150000,
+        discount: 20000,
+        discountedMonthlyRent: 130000,
+        bookedDays: 15,
+        skinCost: 15000,
+        status: "Date",
+        statusDate: "2026-12-31",
+      },
+    ];
+
+    const res = await request(app)
+      .post(`/api/customer-plan/update/${createdPlanId}`)
+      .set(auth)
+      .send({ data: { slides: updatedSlides } });
+
+    expect(res.status).toBe(200);
+    const slideItem = res.body.result.slides[0];
+    expect(slideItem.bookedDays).toBe(15);
+    expect(slideItem.thirtyDaysRent).toBe(65000); // (130000 / 30) * 15
+    expect(slideItem.grandTotal).toBe(80000); // 65000 + 15000
+    expect(slideItem.status).toBe("Date");
+    expect(slideItem.statusDate).toBe("2026-12-31");
+  });
+
   it("soft deletes customer plan", async () => {
     const res = await request(app).delete(`/api/customer-plan/delete/${createdPlanId}`).set(auth);
     expect(res.status).toBe(200);

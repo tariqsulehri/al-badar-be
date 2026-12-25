@@ -36,11 +36,10 @@ import { formatAmount } from "../../utils/format";
 import "./customerPlan.css";
 
 const STATUS_OPTIONS = [
+  "Date",
   "Available",
   "Booked",
-  "Reserved",
-  "Hold",
-  "Under Maintenance",
+  "Strong Hold",
   "Occupied",
 ];
 
@@ -116,6 +115,11 @@ const CustomerPlanEditor = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, dispatch, navigate]);
+
+  const hasDateStatus = useMemo(
+    () => (draft.slides || []).some((s) => s.status === "Date"),
+    [draft.slides]
+  );
 
   // Aggregate totals
   const totals = useMemo(() => {
@@ -397,19 +401,21 @@ const CustomerPlanEditor = () => {
               <th style={{ width: "6%" }}>H<br/>(Feet)</th>
               <th style={{ width: "6%" }}>W<br/>(Feet)</th>
               <th style={{ width: "6%" }}>Sqft.</th>
-              <th style={{ width: "10%" }}>Quoting Monthly Rent</th>
-              <th style={{ width: "10%" }}>Discounted Monthly Rent</th>
+              <th style={{ width: "9%" }}>Quoting Monthly Rent</th>
+              <th style={{ width: "9%" }}>Discounted Monthly Rent</th>
+              <th style={{ width: "6%" }}>Booked Days</th>
               <th style={{ width: "9%" }}>30 Days Rent</th>
-              <th style={{ width: "8%" }}>Skin Cost</th>
+              <th style={{ width: "7%" }}>Skin Cost</th>
               <th style={{ width: "9%" }}>Grand Total</th>
               <th style={{ width: "8%" }}>Status</th>
+              {hasDateStatus && <th style={{ width: "9%" }}>Date</th>}
               <th style={{ width: "3%" }}></th>
             </tr>
           </thead>
           <tbody>
             {draft.slides.length === 0 ? (
               <tr>
-                <td colSpan={13} className="py-12 text-center text-text-muted">
+                <td colSpan={hasDateStatus ? 15 : 14} className="py-12 text-center text-text-muted">
                   <p className="text-sm font-semibold mb-1">No slides added yet</p>
                   <p className="text-xs mb-3">
                     Click &quot;Add Slides&quot; to pick from inventory or select slides from the Slides page.
@@ -505,7 +511,18 @@ const CustomerPlanEditor = () => {
                       />
                     </td>
 
-                    {/* 9. 30 Days Rent */}
+                    {/* 9. Booked Days (affects Rent calculation from Discounted Monthly Rent) */}
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        value={item.bookedDays ?? 30}
+                        onChange={(e) => handleRowChange(index, "bookedDays", e.target.value)}
+                        className="plan-table-input num-right font-medium"
+                      />
+                    </td>
+
+                    {/* 10. 30 Days Rent */}
                     <td>
                       <input
                         type="number"
@@ -516,7 +533,7 @@ const CustomerPlanEditor = () => {
                       />
                     </td>
 
-                    {/* 10. Skin Cost */}
+                    {/* 11. Skin Cost */}
                     <td>
                       <input
                         type="number"
@@ -527,12 +544,12 @@ const CustomerPlanEditor = () => {
                       />
                     </td>
 
-                    {/* 11. Grand Total (Automatically updated: 30 Days Rent + Skin Cost) */}
+                    {/* 12. Grand Total (Automatically updated: Rent + Skin Cost) */}
                     <td className="text-right font-mono font-bold text-brand px-2 bg-brand-muted/10">
                       {Math.round(grandTotal).toLocaleString("en-US")}
                     </td>
 
-                    {/* 12. Status */}
+                    {/* 13. Status */}
                     <td>
                       <select
                         value={item.status || "Available"}
@@ -546,6 +563,22 @@ const CustomerPlanEditor = () => {
                         ))}
                       </select>
                     </td>
+
+                    {/* 14. Date (shown when at least one row selects "Date") */}
+                    {hasDateStatus && (
+                      <td>
+                        {item.status === "Date" ? (
+                          <input
+                            type="date"
+                            value={item.statusDate || ""}
+                            onChange={(e) => handleRowChange(index, "statusDate", e.target.value)}
+                            className="plan-table-input text-xs"
+                          />
+                        ) : (
+                          <div className="text-center text-text-muted text-xs">-</div>
+                        )}
+                      </td>
+                    )}
 
                     {/* Action */}
                     <td className="text-center">
@@ -580,6 +613,7 @@ const CustomerPlanEditor = () => {
                 <td className="text-right font-mono font-bold px-2">
                   {Math.round(totals.totalDiscounted).toLocaleString("en-US")}
                 </td>
+                <td className="text-right font-mono"></td>
                 <td className="text-right font-mono font-bold px-2">
                   {Math.round(totals.totalThirtyDays).toLocaleString("en-US")}
                 </td>
@@ -589,7 +623,7 @@ const CustomerPlanEditor = () => {
                 <td className="text-right font-mono font-extrabold text-brand px-2 bg-brand-muted/20 text-sm">
                   {Math.round(totals.grandTotal).toLocaleString("en-US")}
                 </td>
-                <td colSpan={2}></td>
+                <td colSpan={hasDateStatus ? 3 : 2}></td>
               </tr>
             )}
           </tbody>

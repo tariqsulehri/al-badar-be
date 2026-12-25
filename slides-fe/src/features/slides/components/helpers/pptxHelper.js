@@ -292,20 +292,16 @@ const pptxHelper = {
       const detailCells = [
         buildDetailCell("Facing:", facingValue),
         buildDetailCell("Size:", sizeVal),
-        ...(hideRent ? [] : [buildDetailCell(rentLabel, rentFormatted)]),
+        buildDetailCell(rentLabel, hideRent ? " " : rentFormatted),
         buildDetailCell("Status", statusVal),
         buildDetailCell("Code", codeVal),
       ];
-
-      const detailColWidths = hideRent
-        ? [4.15, 1.45, 1.38, 1.22]
-        : [3.51, 1.23, 1.26, 1.16, 1.04];
 
       slide.addTable([detailCells], {
         x: LOGO_W,
         y: FOOTER_Y + ROW1_H,
         w: SLIDE_WIDTH - LOGO_W, // 8.20 in
-        colW: detailColWidths,
+        colW: [3.51, 1.23, 1.26, 1.16, 1.04],
         rowH: [ROW2_H],
         margin: [0.02, 0.04, 0.02, 0.04],
       });

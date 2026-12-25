@@ -21,16 +21,26 @@ const calculateItemAndPlanTotals = (rawSlides = []) => {
       discountedMonthlyRent = Math.max(0, quotingMonthlyRent - discount);
     }
 
-    // 30 Days rent defaults to discountedMonthlyRent if not set
-    let thirtyDaysRent = Number(item.thirtyDaysRent);
+    const bookedDays =
+      item.bookedDays !== undefined && item.bookedDays !== null && item.bookedDays !== ""
+        ? Math.max(0, Number(item.bookedDays) || 0)
+        : 30;
+
+    // 30 Days rent prorates discountedMonthlyRent by bookedDays unless explicitly overridden
+    let thirtyDaysRent =
+      item.thirtyDaysRent !== undefined && item.thirtyDaysRent !== null && item.thirtyDaysRent !== ""
+        ? Number(item.thirtyDaysRent)
+        : NaN;
     if (isNaN(thirtyDaysRent)) {
-      thirtyDaysRent = discountedMonthlyRent;
+      thirtyDaysRent = Math.round((discountedMonthlyRent / 30) * bookedDays);
     }
 
     const skinCost = Math.max(0, Number(item.skinCost) || 0);
     
-    // Grand Total is automatically updated: 30 Days Rent + Skin Cost
+    // Grand Total is automatically updated: Rent + Skin Cost
     const grandTotal = Math.max(0, thirtyDaysRent + skinCost);
+    const status = String(item.status || "Available").trim();
+    const statusDate = status === "Date" ? String(item.statusDate || "").trim() : "";
 
     return {
       sr_no: index + 1,
@@ -44,10 +54,12 @@ const calculateItemAndPlanTotals = (rawSlides = []) => {
       quotingMonthlyRent,
       discount,
       discountedMonthlyRent,
+      bookedDays,
       thirtyDaysRent,
       skinCost,
       grandTotal,
-      status: String(item.status || "Available").trim(),
+      status,
+      statusDate,
       mediaType: String(item.mediaType || "").trim(),
       image: String(item.image || "").trim(),
     };

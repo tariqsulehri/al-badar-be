@@ -56,6 +56,11 @@ const customerPlanItemSchema = new mongoose.Schema(
       default: 0,
       min: [0, "Discounted rent cannot be negative"],
     },
+    bookedDays: {
+      type: Number,
+      default: 30,
+      min: [0, "Booked days cannot be negative"],
+    },
     thirtyDaysRent: {
       type: Number,
       default: 0,
@@ -74,6 +79,11 @@ const customerPlanItemSchema = new mongoose.Schema(
     status: {
       type: String,
       default: "Available",
+      trim: true,
+    },
+    statusDate: {
+      type: String,
+      default: "",
       trim: true,
     },
     mediaType: {

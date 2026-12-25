@@ -25,7 +25,7 @@ const PPTX_PRICE_OPTIONS = [
     value: "withoutRent",
     title: "Without Rent",
     field: null,
-    description: "Generates slides without showing Rent",
+    description: "Shows Rent: column with blank space instead of rate value",
   },
 ];
 

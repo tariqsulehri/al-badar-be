@@ -18,6 +18,9 @@ export const exportPlanToExcel = async (plan) => {
   const clientName = plan.client_name || "Client";
   const titleText = `ABMS Outdoor Media Plan for ${clientName}`;
   const slides = plan.slides || [];
+  const hasDateStatus = slides.some((s) => s.status === "Date");
+  const totalCols = hasDateStatus ? 14 : 13;
+  const lastColLetter = hasDateStatus ? "N" : "M";
 
   // Define column properties
   worksheet.columns = [
@@ -29,10 +32,12 @@ export const exportPlanToExcel = async (plan) => {
     { key: "sqft", width: 14 }, // F
     { key: "quotingMonthlyRent", width: 22 }, // G
     { key: "discountedMonthlyRent", width: 24 }, // H
-    { key: "thirtyDaysRent", width: 18 }, // I
-    { key: "skinCost", width: 16 }, // J
-    { key: "grandTotal", width: 20 }, // K
-    { key: "status", width: 16 }, // L
+    { key: "bookedDays", width: 14 }, // I
+    { key: "thirtyDaysRent", width: 18 }, // J
+    { key: "skinCost", width: 16 }, // K
+    { key: "grandTotal", width: 20 }, // L
+    { key: "status", width: 16 }, // M
+    ...(hasDateStatus ? [{ key: "statusDate", width: 15 }] : []), // N
   ];
 
   // Border styles
@@ -51,7 +56,7 @@ export const exportPlanToExcel = async (plan) => {
   };
 
   // ── ROW 1: Banner Header ───────────────────────────────────────────
-  worksheet.mergeCells("A1:L1");
+  worksheet.mergeCells(`A1:${lastColLetter}1`);
   const bannerCell = worksheet.getCell("A1");
   bannerCell.value = titleText;
   bannerCell.font = { name: "Arial", size: 15, bold: true, color: { argb: "FFFFFFFF" } };
@@ -73,10 +78,12 @@ export const exportPlanToExcel = async (plan) => {
     "Sqft.",
     "Quoting Monthly Rent",
     "Discounted\nMonthly Rent",
+    "Booked\nDays",
     "30 Days Rent",
     "Skin Cost",
     "Grand Total",
     "Status",
+    ...(hasDateStatus ? ["Date"] : []),
   ];
 
   const headerRow = worksheet.getRow(2);
@@ -108,6 +115,9 @@ export const exportPlanToExcel = async (plan) => {
     const sqft = Math.round(width * height);
     const quotingRent = Math.round(Number(item.quotingMonthlyRent) || 0);
     const discountedRent = Math.round(Number(item.discountedMonthlyRent) || 0);
+    const bookedDays = item.bookedDays !== undefined && item.bookedDays !== null && item.bookedDays !== ""
+      ? Math.max(0, Number(item.bookedDays) || 0)
+      : 30;
     const thirtyDaysRent = Math.round(Number(item.thirtyDaysRent) || 0);
     const skinCost = Math.round(Number(item.skinCost) || 0);
     const grandTotal = Math.round(thirtyDaysRent + skinCost);
@@ -141,23 +151,32 @@ export const exportPlanToExcel = async (plan) => {
     row.getCell(8).numFmt = "#,##0";
     row.getCell(8).alignment = { vertical: "middle", horizontal: "right" };
 
-    row.getCell(9).value = thirtyDaysRent;
+    row.getCell(9).value = bookedDays;
     row.getCell(9).numFmt = "#,##0";
-    row.getCell(9).alignment = { vertical: "middle", horizontal: "right" };
+    row.getCell(9).alignment = { vertical: "middle", horizontal: "center" };
 
-    row.getCell(10).value = skinCost;
+    row.getCell(10).value = thirtyDaysRent;
     row.getCell(10).numFmt = "#,##0";
     row.getCell(10).alignment = { vertical: "middle", horizontal: "right" };
 
-    row.getCell(11).value = grandTotal;
+    row.getCell(11).value = skinCost;
     row.getCell(11).numFmt = "#,##0";
     row.getCell(11).alignment = { vertical: "middle", horizontal: "right" };
 
-    row.getCell(12).value = item.status || "Available";
-    row.getCell(12).alignment = { vertical: "middle", horizontal: "center" };
+    row.getCell(12).value = grandTotal;
+    row.getCell(12).numFmt = "#,##0";
+    row.getCell(12).alignment = { vertical: "middle", horizontal: "right" };
 
-    // Apply borders and font to all 12 cells in this row
-    for (let c = 1; c <= 12; c++) {
+    row.getCell(13).value = item.status || "Available";
+    row.getCell(13).alignment = { vertical: "middle", horizontal: "center" };
+
+    if (hasDateStatus) {
+      row.getCell(14).value = item.status === "Date" ? (item.statusDate || "") : "-";
+      row.getCell(14).alignment = { vertical: "middle", horizontal: "center" };
+    }
+
+    // Apply borders and font to all cells in this row
+    for (let c = 1; c <= totalCols; c++) {
       const cell = row.getCell(c);
       cell.font = { name: "Arial", size: 9.5 };
       cell.border = thinBorder;
@@ -170,7 +189,7 @@ export const exportPlanToExcel = async (plan) => {
   if (slides.length === 0) {
     const emptyRow = worksheet.getRow(currentRowIdx);
     emptyRow.height = 24;
-    for (let c = 1; c <= 12; c++) {
+    for (let c = 1; c <= totalCols; c++) {
       const cell = emptyRow.getCell(c);
       cell.border = thinBorder;
     }
@@ -202,18 +221,18 @@ export const exportPlanToExcel = async (plan) => {
   totalRow.getCell(6).value = totalSqft;
   totalRow.getCell(7).value = totalQuoting;
   totalRow.getCell(8).value = totalDiscounted;
-  totalRow.getCell(9).value = totalThirtyDays;
-  totalRow.getCell(10).value = totalSkin;
-  totalRow.getCell(11).value = grandTotalAll;
+  totalRow.getCell(10).value = totalThirtyDays;
+  totalRow.getCell(11).value = totalSkin;
+  totalRow.getCell(12).value = grandTotalAll;
 
-  [6, 7, 8, 9, 10, 11].forEach((col) => {
+  [6, 7, 8, 10, 11, 12].forEach((col) => {
     const cell = totalRow.getCell(col);
     cell.numFmt = "#,##0";
     cell.alignment = { vertical: "middle", horizontal: "right" };
     cell.font = { name: "Arial", size: 10, bold: true };
   });
 
-  for (let c = 1; c <= 12; c++) {
+  for (let c = 1; c <= totalCols; c++) {
     const cell = totalRow.getCell(c);
     cell.border = doubleBottomBorder;
     cell.fill = {

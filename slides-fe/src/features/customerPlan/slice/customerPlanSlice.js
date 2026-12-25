@@ -1,5 +1,8 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+const calcBookedRent = (monthlyRate, bookedDays = 30) =>
+  Math.round(((Number(monthlyRate) || 0) / 30) * (Number(bookedDays) || 0));
+
 export const convertSlideToPlanItem = (slide, index = 0) => {
   const width_feets = Number(slide.width_feets) || 0;
   const height_feets = Number(slide.height_feets) || 0;
@@ -11,7 +14,8 @@ export const convertSlideToPlanItem = (slide, index = 0) => {
       ? Number(slide.discountedPrice)
       : quotingMonthlyRent;
   const discount = Math.max(0, quotingMonthlyRent - discountedMonthlyRent);
-  const thirtyDaysRent = discountedMonthlyRent;
+  const bookedDays = 30;
+  const thirtyDaysRent = calcBookedRent(discountedMonthlyRent, bookedDays);
   const skinCost = 0;
   const grandTotal = thirtyDaysRent + skinCost;
 
@@ -35,10 +39,12 @@ export const convertSlideToPlanItem = (slide, index = 0) => {
     quotingMonthlyRent,
     discount,
     discountedMonthlyRent,
+    bookedDays,
     thirtyDaysRent,
     skinCost,
     grandTotal,
-    status: slide.status || "Available",
+    status: slide.status === "Hold" ? "Strong Hold" : (slide.status || "Available"),
+    statusDate: "",
     mediaType: slide.mediaType || "",
     image: slide.image || "",
   };
@@ -118,6 +124,8 @@ const customerPlanSlice = createSlice({
 
       const numVal = Number(value);
 
+      const days = row.bookedDays ?? 30;
+
       if (field === "width_feets") {
         row.width_feets = isNaN(numVal) ? 0 : Math.max(0, numVal);
         row.sqft = row.width_feets * (row.height_feets || 0);
@@ -129,33 +137,41 @@ const customerPlanSlice = createSlice({
         // Recalculate discounted rent if discount is set
         if (row.discount > 0) {
           row.discountedMonthlyRent = Math.max(0, row.quotingMonthlyRent - row.discount);
-          row.thirtyDaysRent = row.discountedMonthlyRent;
         } else {
           row.discountedMonthlyRent = row.quotingMonthlyRent;
-          row.thirtyDaysRent = row.quotingMonthlyRent;
         }
+        row.thirtyDaysRent = calcBookedRent(row.discountedMonthlyRent, days);
         row.grandTotal = (row.thirtyDaysRent || 0) + (row.skinCost || 0);
       } else if (field === "discount") {
         row.discount = isNaN(numVal) ? 0 : numVal;
         row.discountedMonthlyRent = Math.max(0, (row.quotingMonthlyRent || 0) - row.discount);
-        row.thirtyDaysRent = row.discountedMonthlyRent;
+        row.thirtyDaysRent = calcBookedRent(row.discountedMonthlyRent, days);
         row.grandTotal = (row.thirtyDaysRent || 0) + (row.skinCost || 0);
       } else if (field === "discountedMonthlyRent") {
         row.discountedMonthlyRent = isNaN(numVal) ? 0 : Math.max(0, numVal);
         row.discount = Math.max(0, (row.quotingMonthlyRent || 0) - row.discountedMonthlyRent);
-        row.thirtyDaysRent = row.discountedMonthlyRent;
+        row.thirtyDaysRent = calcBookedRent(row.discountedMonthlyRent, days);
+        row.grandTotal = (row.thirtyDaysRent || 0) + (row.skinCost || 0);
+      } else if (field === "bookedDays") {
+        row.bookedDays = isNaN(numVal) ? 0 : Math.max(0, numVal);
+        row.thirtyDaysRent = calcBookedRent(row.discountedMonthlyRent, row.bookedDays);
         row.grandTotal = (row.thirtyDaysRent || 0) + (row.skinCost || 0);
       } else if (field === "thirtyDaysRent") {
         row.thirtyDaysRent = isNaN(numVal) ? 0 : Math.max(0, numVal);
-        // Grand total automatically updates: 30 Days Rent + Skin Cost
+        // Grand total automatically updates: Rent + Skin Cost
         row.grandTotal = row.thirtyDaysRent + (row.skinCost || 0);
       } else if (field === "skinCost") {
         row.skinCost = isNaN(numVal) ? 0 : Math.max(0, numVal);
-        // Grand total automatically updates: 30 Days Rent + Skin Cost
+        // Grand total automatically updates: Rent + Skin Cost
         row.grandTotal = (row.thirtyDaysRent || 0) + row.skinCost;
       } else if (field === "grandTotal") {
         // In case user manually overrides grand total
         row.grandTotal = isNaN(numVal) ? 0 : Math.max(0, numVal);
+      } else if (field === "status") {
+        row.status = value;
+        if (value !== "Date") {
+          row.statusDate = "";
+        }
       } else {
         row[field] = value;
       }
@@ -196,7 +212,13 @@ const customerPlanSlice = createSlice({
         client_id: plan.client_id?._id || plan.client_id,
         client_name: plan.client_name,
         client_details: plan.client_details || {},
-        slides: (plan.slides || []).map((s, idx) => ({ ...s, sr_no: idx + 1 })),
+        slides: (plan.slides || []).map((s, idx) => ({
+          ...s,
+          sr_no: idx + 1,
+          bookedDays: s.bookedDays ?? 30,
+          status: s.status === "Hold" ? "Strong Hold" : (s.status || "Available"),
+          statusDate: s.statusDate || "",
+        })),
         notes: plan.notes || initialDraft.notes,
         planStatus: plan.planStatus || "Draft",
       };
