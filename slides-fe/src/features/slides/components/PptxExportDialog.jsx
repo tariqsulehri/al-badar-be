@@ -21,11 +21,17 @@ const PPTX_PRICE_OPTIONS = [
     field: "quotedPrice",
     description: "Uses Quoted to client",
   },
+  {
+    value: "withoutRent",
+    title: "Without Rent",
+    field: null,
+    description: "Generates slides without showing Rent",
+  },
 ];
 
 /**
  * Dialog allowing users to choose which rate field exported PPTX slides use
- * (supQuotedPrice, supDiscountedPrice, or quotedPrice). Always displays "Rent:".
+ * (supQuotedPrice, supDiscountedPrice, quotedPrice, or withoutRent).
  */
 const PptxExportDialog = ({
   isOpen,
@@ -106,8 +112,14 @@ const PptxExportDialog = ({
               <div className="min-w-0">
                 <div className="text-sm font-bold text-text-primary">{opt.title}</div>
                 <div className="text-xs text-text-secondary mt-0.5">
-                  {opt.description} (<code className="text-[11px]">{opt.field}</code>) — displayed as{" "}
-                  <span className="font-semibold text-text-primary">Rent:</span>
+                  {opt.field ? (
+                    <>
+                      {opt.description} (<code className="text-[11px]">{opt.field}</code>) — displayed as{" "}
+                      <span className="font-semibold text-text-primary">Rent:</span>
+                    </>
+                  ) : (
+                    opt.description
+                  )}
                 </div>
               </div>
             </label>

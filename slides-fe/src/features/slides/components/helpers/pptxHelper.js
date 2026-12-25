@@ -86,6 +86,7 @@ const PRICE_FILE_SUFFIX = {
   supplier: "supplier",
   supplierDiscounted: "supplier-discounted",
   customer: "quoted",
+  withoutRent: "without-rent",
 };
 
 /** Returns filename suffix corresponding to the selected PPTX price mode. */
@@ -98,6 +99,7 @@ const pptxHelper = {
       return;
     }
 
+    const hideRent = options?.priceType === "withoutRent";
     const extractPrice = PRICE_EXTRACTORS[options?.priceType] || PRICE_EXTRACTORS.supplier;
     const rentLabel = "Rent:";
 
@@ -251,11 +253,11 @@ const pptxHelper = {
 
       // 4. Bottom Row 2 (Light Gray Bar): Facing | Size | Rent | Status | Code
       const facingValue = getFacingValue(slideData);
-      const widthVal = slideData.width_feets != null ? Math.round(Number(slideData.width_feets) || 0) : null;
       const heightVal = slideData.height_feets != null ? Math.round(Number(slideData.height_feets) || 0) : null;
+      const widthVal = slideData.width_feets != null ? Math.round(Number(slideData.width_feets) || 0) : null;
       const sizeVal =
-        widthVal && heightVal
-          ? `${widthVal} x ${heightVal}`
+        heightVal && widthVal
+          ? `${heightVal} x ${widthVal}`
           : slideData.dimension || "-";
 
       const rawPrice = extractPrice(slideData);
@@ -287,25 +289,26 @@ const pptxHelper = {
         },
       });
 
-      slide.addTable(
-        [
-          [
-            buildDetailCell("Facing:", facingValue),
-            buildDetailCell("Size:", sizeVal),
-            buildDetailCell(rentLabel, rentFormatted),
-            buildDetailCell("Status", statusVal),
-            buildDetailCell("Code", codeVal),
-          ],
-        ],
-        {
-          x: LOGO_W,
-          y: FOOTER_Y + ROW1_H,
-          w: SLIDE_WIDTH - LOGO_W, // 8.20 in
-          colW: [3.51, 1.23, 1.26, 1.16, 1.04],
-          rowH: [ROW2_H],
-          margin: [0.02, 0.04, 0.02, 0.04],
-        }
-      );
+      const detailCells = [
+        buildDetailCell("Facing:", facingValue),
+        buildDetailCell("Size:", sizeVal),
+        ...(hideRent ? [] : [buildDetailCell(rentLabel, rentFormatted)]),
+        buildDetailCell("Status", statusVal),
+        buildDetailCell("Code", codeVal),
+      ];
+
+      const detailColWidths = hideRent
+        ? [4.15, 1.45, 1.38, 1.22]
+        : [3.51, 1.23, 1.26, 1.16, 1.04];
+
+      slide.addTable([detailCells], {
+        x: LOGO_W,
+        y: FOOTER_Y + ROW1_H,
+        w: SLIDE_WIDTH - LOGO_W, // 8.20 in
+        colW: detailColWidths,
+        rowH: [ROW2_H],
+        margin: [0.02, 0.04, 0.02, 0.04],
+      });
     }
   },
 };

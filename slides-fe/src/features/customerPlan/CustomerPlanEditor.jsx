@@ -389,8 +389,8 @@ const CustomerPlanEditor = () => {
               <th style={{ width: "4%" }}>Sr. #</th>
               <th style={{ width: "9%" }}>City</th>
               <th style={{ width: "17%" }}>Location</th>
-              <th style={{ width: "6%" }}>W<br/>(Feet)</th>
               <th style={{ width: "6%" }}>H<br/>(Feet)</th>
+              <th style={{ width: "6%" }}>W<br/>(Feet)</th>
               <th style={{ width: "6%" }}>Sqft.</th>
               <th style={{ width: "10%" }}>Quoting Monthly Rent</th>
               <th style={{ width: "10%" }}>Discounted Monthly Rent</th>
@@ -451,24 +451,24 @@ const CustomerPlanEditor = () => {
                       />
                     </td>
 
-                    {/* 4. W (Feet) */}
-                    <td>
-                      <input
-                        type="number"
-                        min="0"
-                        value={item.width_feets ?? ""}
-                        onChange={(e) => handleRowChange(index, "width_feets", e.target.value)}
-                        className="plan-table-input num-right"
-                      />
-                    </td>
-
-                    {/* 5. H (Feet) */}
+                    {/* 4. H (Feet) */}
                     <td>
                       <input
                         type="number"
                         min="0"
                         value={item.height_feets ?? ""}
                         onChange={(e) => handleRowChange(index, "height_feets", e.target.value)}
+                        className="plan-table-input num-right"
+                      />
+                    </td>
+
+                    {/* 5. W (Feet) */}
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        value={item.width_feets ?? ""}
+                        onChange={(e) => handleRowChange(index, "width_feets", e.target.value)}
                         className="plan-table-input num-right"
                       />
                     </td>

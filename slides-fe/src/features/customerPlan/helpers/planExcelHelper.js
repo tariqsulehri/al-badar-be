@@ -24,8 +24,8 @@ export const exportPlanToExcel = async (plan) => {
     { key: "sr_no", width: 8 }, // A
     { key: "city", width: 16 }, // B
     { key: "location", width: 34 }, // C
-    { key: "width_feets", width: 12 }, // D
-    { key: "height_feets", width: 12 }, // E
+    { key: "height_feets", width: 12 }, // D
+    { key: "width_feets", width: 12 }, // E
     { key: "sqft", width: 14 }, // F
     { key: "quotingMonthlyRent", width: 22 }, // G
     { key: "discountedMonthlyRent", width: 24 }, // H
@@ -68,8 +68,8 @@ export const exportPlanToExcel = async (plan) => {
     "Sr. #",
     "City",
     "Location",
-    "W\n(Feet)",
     "H\n(Feet)",
+    "W\n(Feet)",
     "Sqft.",
     "Quoting Monthly Rent",
     "Discounted\nMonthly Rent",
@@ -121,11 +121,11 @@ export const exportPlanToExcel = async (plan) => {
     row.getCell(3).value = item.location || item.code || "";
     row.getCell(3).alignment = { vertical: "middle", horizontal: "left" };
 
-    row.getCell(4).value = width;
+    row.getCell(4).value = height;
     row.getCell(4).numFmt = "#,##0";
     row.getCell(4).alignment = { vertical: "middle", horizontal: "center" };
 
-    row.getCell(5).value = height;
+    row.getCell(5).value = width;
     row.getCell(5).numFmt = "#,##0";
     row.getCell(5).alignment = { vertical: "middle", horizontal: "center" };
 
