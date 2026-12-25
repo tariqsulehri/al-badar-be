@@ -99,31 +99,3 @@
   border-bottom: 3px double #334155;
   color: var(--text-primary, #0f1e36);
 }
-
-.ppt-requirements-card {
-  border: 1px solid #475569;
-  border-radius: 8px;
-  overflow: hidden;
-  max-width: 420px;
-  background-color: var(--bg-surface, #ffffff);
-}
-
-.ppt-requirements-header {
-  background-color: #f1f5f9;
-  font-weight: 700;
-  font-size: 0.875rem;
-  padding: 8px 12px;
-  border-bottom: 1px solid #64748b;
-  color: #0f172a;
-}
-
-.ppt-requirements-item {
-  padding: 6px 12px;
-  font-size: 0.8125rem;
-  border-bottom: 1px solid #cbd5e1;
-  color: var(--text-secondary, #334155);
-}
-
-.ppt-requirements-item:last-child {
-  border-bottom: none;
-}

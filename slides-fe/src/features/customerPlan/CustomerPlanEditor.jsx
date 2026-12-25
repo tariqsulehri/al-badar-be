@@ -630,19 +630,8 @@ const CustomerPlanEditor = () => {
         </table>
       </div>
 
-      {/* ── BOTTOM SECTION: Requirements in PPT ── */}
-      <div className="flex flex-wrap items-start justify-between gap-6 pt-2">
-        <div className="ppt-requirements-card shadow-sm">
-          <div className="ppt-requirements-header">
-            Requirements in ppt
-          </div>
-          {(draft.notes || []).map((note, idx) => (
-            <div key={idx} className="ppt-requirements-item">
-              {note}
-            </div>
-          ))}
-        </div>
-
+      {/* ── BOTTOM SECTION: Plan Summary ── */}
+      <div className="flex flex-wrap items-start justify-end gap-6 pt-2">
         {/* Plan Summary Card */}
         <div className="flex flex-col gap-2 p-5 rounded-2xl border border-border-soft bg-bg-surface min-w-[280px]">
           <span className="text-xs font-bold text-text-muted uppercase tracking-wider">

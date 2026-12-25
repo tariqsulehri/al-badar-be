@@ -10,6 +10,7 @@ export const exportPlanToExcel = async (plan) => {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "ABMS Slides Management System";
   workbook.created = new Date();
+  workbook.calcProperties.fullCalcOnLoad = true;
 
   const worksheet = workbook.addWorksheet("Media Plan", {
     views: [{ showGridLines: true }],
@@ -118,7 +119,11 @@ export const exportPlanToExcel = async (plan) => {
     const bookedDays = item.bookedDays !== undefined && item.bookedDays !== null && item.bookedDays !== ""
       ? Math.max(0, Number(item.bookedDays) || 0)
       : 30;
-    const thirtyDaysRent = Math.round(Number(item.thirtyDaysRent) || 0);
+    const expectedRent = Math.round((discountedRent / 30) * bookedDays);
+    const thirtyDaysRent =
+      item.thirtyDaysRent !== undefined && item.thirtyDaysRent !== null && item.thirtyDaysRent !== ""
+        ? Math.round(Number(item.thirtyDaysRent) || 0)
+        : expectedRent;
     const skinCost = Math.round(Number(item.skinCost) || 0);
     const grandTotal = Math.round(thirtyDaysRent + skinCost);
 
@@ -139,7 +144,10 @@ export const exportPlanToExcel = async (plan) => {
     row.getCell(5).numFmt = "#,##0";
     row.getCell(5).alignment = { vertical: "middle", horizontal: "center" };
 
-    row.getCell(6).value = sqft;
+    row.getCell(6).value = {
+      formula: `D${currentRowIdx}*E${currentRowIdx}`,
+      result: sqft,
+    };
     row.getCell(6).numFmt = "#,##0";
     row.getCell(6).alignment = { vertical: "middle", horizontal: "right" };
 
@@ -155,7 +163,13 @@ export const exportPlanToExcel = async (plan) => {
     row.getCell(9).numFmt = "#,##0";
     row.getCell(9).alignment = { vertical: "middle", horizontal: "center" };
 
-    row.getCell(10).value = thirtyDaysRent;
+    row.getCell(10).value =
+      thirtyDaysRent === expectedRent
+        ? {
+            formula: `ROUND((H${currentRowIdx}/30)*I${currentRowIdx},0)`,
+            result: thirtyDaysRent,
+          }
+        : thirtyDaysRent;
     row.getCell(10).numFmt = "#,##0";
     row.getCell(10).alignment = { vertical: "middle", horizontal: "right" };
 
@@ -163,7 +177,10 @@ export const exportPlanToExcel = async (plan) => {
     row.getCell(11).numFmt = "#,##0";
     row.getCell(11).alignment = { vertical: "middle", horizontal: "right" };
 
-    row.getCell(12).value = grandTotal;
+    row.getCell(12).value = {
+      formula: `J${currentRowIdx}+K${currentRowIdx}`,
+      result: grandTotal,
+    };
     row.getCell(12).numFmt = "#,##0";
     row.getCell(12).alignment = { vertical: "middle", horizontal: "right" };
 
@@ -218,12 +235,15 @@ export const exportPlanToExcel = async (plan) => {
     slides.reduce((acc, s) => acc + (Number(s.thirtyDaysRent) || 0) + (Number(s.skinCost) || 0), 0)
   );
 
-  totalRow.getCell(6).value = totalSqft;
-  totalRow.getCell(7).value = totalQuoting;
-  totalRow.getCell(8).value = totalDiscounted;
-  totalRow.getCell(10).value = totalThirtyDays;
-  totalRow.getCell(11).value = totalSkin;
-  totalRow.getCell(12).value = grandTotalAll;
+  const firstDataRow = 3;
+  const lastDataRow = currentRowIdx - 1;
+
+  totalRow.getCell(6).value = { formula: `SUM(F${firstDataRow}:F${lastDataRow})`, result: totalSqft };
+  totalRow.getCell(7).value = { formula: `SUM(G${firstDataRow}:G${lastDataRow})`, result: totalQuoting };
+  totalRow.getCell(8).value = { formula: `SUM(H${firstDataRow}:H${lastDataRow})`, result: totalDiscounted };
+  totalRow.getCell(10).value = { formula: `SUM(J${firstDataRow}:J${lastDataRow})`, result: totalThirtyDays };
+  totalRow.getCell(11).value = { formula: `SUM(K${firstDataRow}:K${lastDataRow})`, result: totalSkin };
+  totalRow.getCell(12).value = { formula: `SUM(L${firstDataRow}:L${lastDataRow})`, result: grandTotalAll };
 
   [6, 7, 8, 10, 11, 12].forEach((col) => {
     const cell = totalRow.getCell(col);
@@ -241,45 +261,6 @@ export const exportPlanToExcel = async (plan) => {
       fgColor: { argb: "FFF0F4F8" },
     };
   }
-
-  currentRowIdx += 2; // Blank spacing row
-
-  // ── REQUIREMENTS IN PPT SECTION (Bottom Left Box) ──────────────────
-  const noteHeaderRow = worksheet.getRow(currentRowIdx);
-  worksheet.mergeCells(`A${currentRowIdx}:D${currentRowIdx}`);
-  const noteHeaderCell = noteHeaderRow.getCell(1);
-  noteHeaderCell.value = "Requirements in ppt";
-  noteHeaderCell.font = { name: "Arial", size: 10, bold: true };
-  noteHeaderCell.alignment = { vertical: "middle", horizontal: "center" };
-  noteHeaderCell.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FFE2EFDA" },
-  };
-  noteHeaderCell.border = thinBorder;
-  for (let c = 2; c <= 4; c++) noteHeaderRow.getCell(c).border = thinBorder;
-  currentRowIdx++;
-
-  const notes =
-    Array.isArray(plan.notes) && plan.notes.length > 0
-      ? plan.notes
-      : [
-          "Rates and Availability should be mentioned in ppt",
-          "Rates will be Change when we make the ppt",
-          "Availability will be Change when we make the ppt",
-        ];
-
-  notes.forEach((noteText) => {
-    const noteRow = worksheet.getRow(currentRowIdx);
-    worksheet.mergeCells(`A${currentRowIdx}:D${currentRowIdx}`);
-    const noteCell = noteRow.getCell(1);
-    noteCell.value = noteText;
-    noteCell.font = { name: "Arial", size: 9 };
-    noteCell.alignment = { vertical: "middle", horizontal: "left" };
-    noteCell.border = thinBorder;
-    for (let c = 2; c <= 4; c++) noteRow.getCell(c).border = thinBorder;
-    currentRowIdx++;
-  });
 
   // Write to buffer and trigger browser download
   const buffer = await workbook.xlsx.writeBuffer();
